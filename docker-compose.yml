@@ -1,0 +1,58 @@
+
+services:
+  app:
+    user: "${UID}:${GID}"
+    build:
+      context: docker/php
+    container_name: web-arimakinen-predict
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+    environment:
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - composer_cache:/tmp/composer/cache
+    depends_on:
+      - mysql
+
+  nginx:
+    build:
+      context: docker/nginx
+    container_name: web-arimakinen-predict_nginx
+    restart: unless-stopped
+    ports:
+      - "8000:80"
+    volumes:
+      - ./:/var/www
+    depends_on:
+      - app
+
+  mysql:
+    image: mysql:8.0
+    container_name: web-arimakinen-predict_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: db_web_arimakinen-predict
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: laravel
+      MYSQL_PASSWORD: secret
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: web-arimakinen-predict_phpmyadmin
+    restart: always
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: mysql
+    depends_on:
+      - mysql
+
+volumes:
+  mysql_data:
+  composer_cache:
